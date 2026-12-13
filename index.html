@@ -1,0 +1,899 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>BoxWiki Universe Simulator</title>
+  <style>
+    :root {
+      --bg: #f6f6f6;
+      --panel: #ffffff;
+      --border: #a2a9b1;
+      --accent: #3366cc;
+      --red: #d32f2f;
+      --blue: #1976d2;
+      --gold: #fbc02d;
+    }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: #202122;
+      margin: 0;
+      padding: 15px;
+    }
+    .container {
+      max-width: 1050px;
+      margin: 0 auto;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      padding: 20px;
+      box-shadow: 0 2px 5px rgba(0,0,0,0.05);
+    }
+    .top-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 2px solid #eaecf0;
+      padding-bottom: 10px;
+      margin-bottom: 15px;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+    .top-bar h1 {
+      margin: 0;
+      font-family: Georgia, serif;
+      font-size: 24px;
+    }
+    .date-badge {
+      background: #eaecf0;
+      padding: 6px 12px;
+      border-radius: 4px;
+      font-weight: bold;
+      border: 1px solid var(--border);
+      margin-right: 8px;
+    }
+    .belt-badge {
+      background: var(--gold);
+      color: #000;
+      padding: 4px 10px;
+      border-radius: 4px;
+      font-weight: bold;
+      font-size: 13px;
+      display: inline-block;
+    }
+    button {
+      background: var(--accent);
+      color: white;
+      border: none;
+      padding: 8px 14px;
+      border-radius: 4px;
+      cursor: pointer;
+      font-weight: bold;
+      font-size: 14px;
+    }
+    button:hover { background: #2a4b8d; }
+    button.secondary { background: #54595d; }
+    button.danger { background: var(--red); }
+    button.gold { background: #d4a017; color: #000; }
+    button:disabled { background: #ccc; cursor: not-allowed; }
+    .grid {
+      display: grid;
+      grid-template-columns: 300px 1fr;
+      gap: 20px;
+    }
+    @media (max-width: 800px) {
+      .grid { grid-template-columns: 1fr; }
+    }
+    .infobox {
+      border: 1px solid var(--border);
+      background: #f8f9fa;
+      padding: 10px;
+      font-size: 13px;
+    }
+    .infobox-title {
+      background: #cedff2;
+      text-align: center;
+      font-weight: bold;
+      font-size: 16px;
+      padding: 6px;
+      margin-bottom: 8px;
+    }
+    .infobox table {
+      width: 100%;
+      border-collapse: collapse;
+    }
+    .infobox th {
+      text-align: left;
+      width: 42%;
+      padding: 4px;
+      border-bottom: 1px solid #eaecf0;
+    }
+    .infobox td {
+      padding: 4px;
+      border-bottom: 1px solid #eaecf0;
+    }
+    .arena-box {
+      border: 1px solid var(--border);
+      padding: 15px;
+      background: #fafafa;
+      margin-bottom: 20px;
+    }
+    canvas {
+      width: 100%;
+      max-width: 660px;
+      height: 300px;
+      background: #e3c896;
+      border: 4px solid #333;
+      display: block;
+      margin: 10px auto;
+    }
+    .hud {
+      display: flex;
+      justify-content: space-between;
+      gap: 15px;
+      margin-bottom: 8px;
+    }
+    .fighter-hud { width: 48%; }
+    .bar-bg {
+      background: #ddd;
+      height: 12px;
+      border-radius: 3px;
+      overflow: hidden;
+      margin-top: 3px;
+    }
+    .hp-fill { height: 100%; transition: width 0.1s; }
+    .stam-fill { height: 100%; background: #4caf50; transition: width 0.1s; }
+    .stats-row {
+      font-size: 13px;
+      margin-top: 4px;
+      display: flex;
+      justify-content: space-between;
+    }
+    .commentary {
+      height: 110px;
+      overflow-y: auto;
+      background: #fff;
+      border: 1px solid var(--border);
+      padding: 8px;
+      font-size: 13px;
+      font-family: monospace;
+    }
+    .wiki-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+      margin-top: 10px;
+    }
+    .wiki-table th {
+      background: #eaecf0;
+      border: 1px solid var(--border);
+      padding: 6px;
+      text-align: left;
+    }
+    .wiki-table td {
+      border: 1px solid var(--border);
+      padding: 6px;
+    }
+    .res-W { background: #d4edda; font-weight: bold; color: #155724; }
+    .res-L { background: #f8d7da; font-weight: bold; color: #721c24; }
+    .res-D { background: #fff3cd; font-weight: bold; color: #856404; }
+    .res-EX { background: #e2e3e5; font-weight: bold; color: #383d41; }
+    .hidden { display: none; }
+    .alert {
+      padding: 10px;
+      background: #fff3cd;
+      border: 1px solid #ffeeba;
+      margin-bottom: 12px;
+      font-size: 14px;
+      font-weight: bold;
+    }
+    input, select {
+      padding: 6px;
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      font-size: 14px;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="top-bar">
+      <div>
+        <h1>BoxWiki Universe</h1>
+        <small>Interactive Boxing Encyclopedia & Fight Simulator</small>
+      </div>
+      <div>
+        <span class="date-badge" id="dateDisplay">Date: Jan 2026</span>
+        <button class="secondary" onclick="showMenu()">Main Menu</button>
+      </div>
+    </div>
+
+    <!-- MAIN MENU -->
+    <div id="menuScreen">
+      <h2>Select Game Mode</h2>
+      <div style="display:flex; gap:15px; flex-wrap:wrap; margin-bottom:20px;">
+        <div style="border:1px solid #ccc; padding:15px; flex:1; min-width:250px;">
+          <h3>Career Mode</h3>
+          <p>Start as a rookie turning pro. Fight your way from 4-rounders up to 12-round World Title bouts, manage fight dates, and build your BoxWiki legacy.</p>
+          <input type="text" id="playerNameInput" placeholder="Enter Boxer Name" value="Marcus 'The Hammer' Vance" style="width:90%; margin-bottom:8px;"><br>
+          <input type="text" id="playerTownInput" placeholder="Hometown" value="Philadelphia, PA" style="width:90%; margin-bottom:10px;"><br>
+          <button onclick="startCareer()">Start New Career</button>
+        </div>
+        <div style="border:1px solid #ccc; padding:15px; flex:1; min-width:250px;">
+          <h3>Quick Fight (Exhibition)</h3>
+          <p>Jump straight into the ring with two generated fictional contenders from the BoxWiki database.</p>
+          <label>Rounds: </label>
+          <select id="quickRounds">
+            <option value="4">4 Rounds</option>
+            <option value="6">6 Rounds</option>
+            <option value="8">8 Rounds</option>
+            <option value="10">10 Rounds</option>
+            <option value="12" selected>12 Rounds</option>
+          </select><br><br>
+          <button onclick="startQuickFight()">Launch Quick Fight</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- CAREER HUB & WIKI SCREEN -->
+    <div id="careerScreen" class="hidden">
+      <div id="statusAlert" class="alert hidden"></div>
+      <div class="grid">
+        <!-- WIKI INFOBOX -->
+        <div class="infobox">
+          <div class="infobox-title" id="wikiName">Boxer Name</div>
+          <div style="text-align:center; margin-bottom:8px;" id="wikiBeltArea"></div>
+          <table>
+            <tr><th>Hometown</th><td id="wikiTown">-</td></tr>
+            <tr><th>Status</th><td id="wikiStatus">Active</td></tr>
+            <tr><th>Pro Record</th><td id="wikiRecord">0–0–0 (0 KO)</td></tr>
+            <tr><th>Scheduled Rds</th><td id="wikiNextRounds">4 Rounds</td></tr>
+            <tr><th>Power</th><td id="statPow">65</td></tr>
+            <tr><th>Speed</th><td id="statSpd">65</td></tr>
+            <tr><th>Chin</th><td id="statChin">65</td></tr>
+            <tr><th>Stamina</th><td id="statStam">65</td></tr>
+          </table>
+
+          <div style="margin-top:15px;" id="activeControls">
+            <h4 style="margin:5px 0;">Schedule Next Bout</h4>
+            <label style="font-size:12px;">Months from last fight:</label><br>
+            <select id="monthsWait" style="width:100%; margin:5px 0;" onchange="checkLayoffWarning()">
+              <option value="2">2 Months</option>
+              <option value="3" selected>3 Months</option>
+              <option value="4">4 Months</option>
+              <option value="6">6 Months</option>
+              <option value="9">9 Months</option>
+              <option value="12">12 Months</option>
+              <option value="14">14 Months (Inactivity Risk!)</option>
+              <option value="18">18 Months (Inactivity Risk!)</option>
+            </select>
+            <div id="layoffWarn" style="color:#d32f2f; font-size:12px; margin-bottom:6px;" class="hidden">
+              Warning: Waiting over 12 months will strip your World Title!
+            </div>
+            <button style="width:100%; margin-bottom:8px;" onclick="setupCareerFight()">Find Opponent & Fight</button>
+            <button class="danger" style="width:100%;" onclick="retireBoxer()">Retire From Boxing</button>
+          </div>
+
+          <div style="margin-top:15px;" id="retiredControls" class="hidden">
+            <h4 style="margin:5px 0;">Retired Legend</h4>
+            <p style="font-size:12px;">Your pro record is locked, but you can take celebrity/veteran exhibition bouts.</p>
+            <button class="gold" style="width:100%;" onclick="setupExhibitionFight()">Book Exhibition Fight</button>
+          </div>
+        </div>
+
+        <!-- RIGHT COLUMN: FIGHT ARENA & RECORD TABLE -->
+        <div>
+          <div id="fightArena" class="arena-box hidden">
+            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+              <strong id="fightHeader">Bout Title</strong>
+              <div>
+                <span id="roundClock" style="font-weight:bold; font-size:15px; margin-right:10px;">Round 1 / 4 - 3:00</span>
+                <button class="secondary" id="simSpeedBtn" onclick="toggleSpeed()">Speed: 1x</button>
+                <button id="skipRoundBtn" onclick="simToBell()">Sim Rest of Fight</button>
+              </div>
+            </div>
+
+Use code with caution.
+Blue Corner
+
+
+
+Landed: 0/0
+KDs: 0
+
+Red Corner
+
+
+
+KDs: 0
+Landed: 0/0
+
+
+Biography
+Boxer biography will appear here.
+Professional Boxing Record
+
+No.	Result	Record	Opponent	Hometown	Type	Round	Date	Notes
+No fights recorded yet.
+
+const FIRST_NAMES = ["Deontay","Mateo","Liam","Kofi","Dmitry","Carlos","Hector","Jermaine","Tyson","Artur","Naoya","Gennady","Shakur","Terence","Manny","Vasyl","Canelo","Errol","Ryan","Teofimo","Oleksandr","Julian","Dante","Rico","Malik","Kenji","Sven","Lorenzo"];
+const LAST_NAMES = ["Valdez","Kovalev","Mensah","Bivol","Castillo","Washington","Mercer","Gatti","Morales","Lomachenko","Inoue","Benavidez","Stevenson","Crawford","Spence","Usyk","Wilder","Cotto","Trinidad","Hagler","Hearns","Duran","Chavez","Gomez","Silva","Dubois","Joyce"];
+const NICKNAMES = ["El Toro","The Surgeon","Lights Out","Iron","The Ghost","Dynamite","Showtime","The Viper","No Mercy","Ice","The Problem","King","El Rey","Hands of Stone","The Assassin"];
+const TOWNS = ["Las Vegas, NV","Guadalajara, Mexico","Brooklyn, NY","London, UK","Tokyo, Japan","Montreal, Canada","Chicago, IL","Manchester, UK","Los Angeles, CA","San Juan, PR","Kyiv, Ukraine","Accra, Ghana","Detroit, MI","Miami, FL","Belfast, UK","Osaka, Japan"];
+const MONTHS = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+function rand(min, max) {
+return Math.floor(Math.random() * (max - min + 1)) + min;
+}
+function pick(arr) {
+return arr[Math.floor(Math.random() * arr.length)];
+}
+function generateBoxer(targetSkill, customName, customTown) {
+const fName = pick(FIRST_NAMES);
+const lName = pick(LAST_NAMES);
+const nick = Math.random() > 0.4 ? "${pick(NICKNAMES)}" : " ";
+const name = customName || ${fName}${nick}${lName};
+const town = customTown || pick(TOWNS);
+const totalFights = Math.max(0, Math.floor((targetSkill - 55) * 0.8) + rand(-2, 4));
+let losses = Math.max(0, Math.floor((95 - targetSkill) / 12) + rand(0, 2));
+if (losses > totalFights) losses = totalFights;
+const wins = totalFights - losses;
+const kos = Math.floor(wins * (rand(45, 85) / 100));
+return {
+name,
+town,
+wins,
+losses,
+draws: 0,
+kos,
+power: Math.min(99, Math.max(50, targetSkill + rand(-6, 7))),
+speed: Math.min(99, Math.max(50, targetSkill + rand(-6, 7))),
+chin: Math.min(99, Math.max(50, targetSkill + rand(-6, 7))),
+stamina: Math.min(99, Math.max(50, targetSkill + rand(-6, 7)))
+};
+}
+let state = {
+mode: "career",
+year: 2026,
+month: 0,
+player: null,
+hasTitle: false,
+titleDefenses: 0,
+retired: false,
+history: []
+};
+function formatDate(y, m) {
+return ${MONTHS[m]} ${y};
+}
+function advanceDate(monthsToAdd) {
+state.month += monthsToAdd;
+while (state.month >= 12) {
+state.month -= 12;
+state.year += 1;
+}
+document.getElementById("dateDisplay").innerText = Date: ${formatDate(state.year, state.month)};
+}
+function getScheduledRounds(fightNumber) {
+if (fightNumber <= 5) return 4;
+if (fightNumber <= 10) return 6;
+if (fightNumber <= 15) return 8;
+if (fightNumber <= 20) return 10;
+return 12;
+}
+function isTitleFight(fightNumber) {
+return (fightNumber % 12 === 0) || state.hasTitle;
+}
+function showMenu() {
+stopFightLoop();
+document.getElementById("menuScreen").classList.remove("hidden");
+document.getElementById("careerScreen").classList.add("hidden");
+}
+function startCareer() {
+const name = document.getElementById("playerNameInput").value.trim() || "Marcus Vance";
+const town = document.getElementById("playerTownInput").value.trim() || "Philadelphia, PA";
+state = {
+mode: "career",
+year: 2026,
+month: 0,
+player: {
+name,
+town,
+wins: 0,
+losses: 0,
+draws: 0,
+kos: 0,
+power: 65,
+speed: 66,
+chin: 66,
+stamina: 67
+},
+hasTitle: false,
+titleDefenses: 0,
+retired: false,
+history: []
+};
+document.getElementById("menuScreen").classList.add("hidden");
+document.getElementById("careerScreen").classList.remove("hidden");
+document.getElementById("fightArena").classList.add("hidden");
+document.getElementById("activeControls").classList.remove("hidden");
+document.getElementById("retiredControls").classList.add("hidden");
+document.getElementById("statusAlert").classList.add("hidden");
+advanceDate(0);
+updateWikiUI();
+}
+function startQuickFight() {
+const rounds = parseInt(document.getElementById("quickRounds").value);
+const f1 = generateBoxer(rand(76, 92));
+const f2 = generateBoxer(rand(76, 92));
+document.getElementById("menuScreen").classList.add("hidden");
+document.getElementById("careerScreen").classList.remove("hidden");
+document.getElementById("activeControls").classList.add("hidden");
+document.getElementById("retiredControls").classList.add("hidden");
+document.getElementById("statusAlert").classList.add("hidden");
+state.mode = "quick";
+state.player = f1;
+state.history = [];
+state.hasTitle = false;
+state.retired = false;
+updateWikiUI();
+launchFight(f1, f2, rounds, false, true);
+}
+function checkLayoffWarning() {
+const m = parseInt(document.getElementById("monthsWait").value);
+const warn = document.getElementById("layoffWarn");
+if (m > 12 && state.hasTitle) {
+warn.classList.remove("hidden");
+} else {
+warn.classList.add("hidden");
+}
+}
+function retireBoxer() {
+state.retired = true;
+state.hasTitle = false;
+document.getElementById("activeControls").classList.add("hidden");
+document.getElementById("retiredControls").classList.remove("hidden");
+showAlert(${state.player.name} has officially retired from professional boxing with a record of ${state.player.wins}-${state.player.losses}-${state.player.draws} (${state.player.kos} KOs).);
+updateWikiUI();
+}
+function showAlert(msg) {
+const el = document.getElementById("statusAlert");
+el.innerText = msg;
+el.classList.remove("hidden");
+}
+function updateWikiUI() {
+const p = state.player;
+const totalProFights = p.wins + p.losses + p.draws;
+const nextFightNum = totalProFights + 1;
+const nextRds = getScheduledRounds(nextFightNum);
+document.getElementById("wikiName").innerText = p.name;
+document.getElementById("wikiTown").innerText = p.town;
+document.getElementById("wikiStatus").innerText = state.retired ? "Retired" : "Active";
+document.getElementById("wikiRecord").innerText = ${p.wins}–${p.losses}–${p.draws} (${p.kos} KOs);
+document.getElementById("wikiNextRounds").innerText = state.retired
+? "Exhibition Only"
+: ${nextRds} Rounds + (nextFightNum % 12 === 0 ? " (WORLD TITLE SHOT)" : "");
+document.getElementById("statPow").innerText = p.power;
+document.getElementById("statSpd").innerText = p.speed;
+document.getElementById("statChin").innerText = p.chin;
+document.getElementById("statStam").innerText = p.stamina;
+const beltArea = document.getElementById("wikiBeltArea");
+if (state.hasTitle) {
+beltArea.innerHTML = <span class="belt-badge">🏆 World Heavyweight Champion (${state.titleDefenses} Defenses)</span>;
+} else {
+beltArea.innerHTML = "";
+}
+document.getElementById("wikiBioText").innerText =
+${p.name} (from ${p.town}) is ${state.retired ? "a retired" : "an active"} professional boxer in the BoxWiki Universe.  +
+Over ${totalProFights} sanctioned professional bouts, they have compiled a record of ${p.wins} wins (${p.kos} by knockout), ${p.losses} losses, and ${p.draws} draws.;
+const tbody = document.getElementById("recordBody");
+if (state.history.length === 0) {
+tbody.innerHTML = <tr><td colspan="9" style="text-align:center;">No fights recorded yet.</td></tr>;
+} else {
+tbody.innerHTML = state.history.slice().reverse().map(row => `
+${row.no}
+${row.res}${row.recordAfter}\({row.oppName}</strong><br><small>(\){row.oppRecord})${row.oppTown}${row.method}${row.roundInfo}${row.date}${row.notes}
+`).join("");
+}
+}
+function setupCareerFight() {
+document.getElementById("statusAlert").classList.add("hidden");
+const monthsWait = parseInt(document.getElementById("monthsWait").value);
+if (state.history.length > 0) {
+advanceDate(monthsWait);
+}
+if (monthsWait > 12 && state.hasTitle) {
+state.hasTitle = false;
+state.titleDefenses = 0;
+showAlert(STRIPPED! Because you waited ${monthsWait} months (over 12 months) since your last fight, the sanctioning body stripped you of the World Title!);
+}
+const totalFights = state.player.wins + state.player.losses + state.player.draws;
+const fightNum = totalFights + 1;
+const rounds = getScheduledRounds(fightNum);
+const titleBout = isTitleFight(fightNum);
+let targetSkill = Math.min(94, 58 + (fightNum * 1.4));
+if (titleBout) targetSkill = Math.min(97, targetSkill + 5);
+const opp = generateBoxer(Math.round(targetSkill));
+launchFight(state.player, opp, rounds, titleBout, false);
+}
+function setupExhibitionFight() {
+advanceDate(4);
+const opp = generateBoxer(rand(70, 90));
+launchFight(state.player, opp, 8, false, true);
+}
+let fight = null;
+let fightTimer = null;
+let simSpeed = 1;
+function toggleSpeed() {
+simSpeed = simSpeed === 1 ? 3 : (simSpeed === 3 ? 6 : 1);
+document.getElementById("simSpeedBtn").innerText = Speed: ${simSpeed}x;
+}
+function stopFightLoop() {
+if (fightTimer) {
+clearInterval(fightTimer);
+fightTimer = null;
+}
+}
+function launchFight(f1Data, f2Data, totalRounds, isTitle, isExhibition) {
+stopFightLoop();
+document.getElementById("fightArena").classList.remove("hidden");
+document.getElementById("commentaryLog").innerHTML = "";
+document.getElementById("skipRoundBtn").disabled = false;
+const titleLabel = isExhibition
+? "EXHIBITION BOUT"
+: (isTitle ? "🏆 WORLD CHAMPIONSHIP BOUT" : "SANCTIONED PRO BOUT");
+document.getElementById("fightHeader").innerText = ${titleLabel} (${totalRounds} Rounds);
+document.getElementById("f1HudName").innerText = ${f1Data.name} (${f1Data.wins}-${f1Data.losses});
+document.getElementById("f2HudName").innerText = ${f2Data.name} (${f2Data.wins}-${f2Data.losses});
+fight = {
+totalRounds,
+isTitle,
+isExhibition,
+round: 1,
+clock: 180,
+over: false,
+clinchTimer: 0,
+f1: { data: f1Data, x: 220, y: 150, hp: 100, stam: 100, landed: 0, thrown: 0, roundLanded: 0, kds: 0, roundKds: 0, punchAnim: 0, hurtTimer: 0, downTimer: 0 },
+f2: { data: f2Data, x: 440, y: 150, hp: 100, stam: 100, landed: 0, thrown: 0, roundLanded: 0, kds: 0, roundKds: 0, punchAnim: 0, hurtTimer: 0, downTimer: 0 },
+scores: [ { f1: 0, f2: 0 }, { f1: 0, f2: 0 }, { f1: 0, f2: 0 } ]
+};
+logMsg(BELL RINGS! ${f1Data.name} (${f1Data.town}) vs ${f2Data.name} (${f2Data.town}) - ${totalRounds} Rounds!);
+updateFightHUD();
+drawRing();
+fightTimer = setInterval(() => {
+for (let i = 0; i < simSpeed; i++) {
+if (!fight.over) stepFightTick();
+}
+drawRing();
+}, 60);
+}
+function logMsg(txt) {
+const box = document.getElementById("commentaryLog");
+const div = document.createElement("div");
+div.innerText = [R${fight.round} ${formatClock(fight.clock)}] ${txt};
+box.appendChild(div);
+box.scrollTop = box.scrollHeight;
+}
+function formatClock(sec) {
+const m = Math.floor(sec / 60);
+const s = sec % 60;
+return ${m}:${s < 10 ? "0" : ""}${s};
+}
+function stepFightTick() {
+if (fight.over) return;
+const { f1, f2 } = fight;
+if (f1.downTimer > 0) {
+f1.downTimer--;
+if (f1.downTimer === 0) {
+if (f1.hp <= 0 || f1.roundKds >= 3) {
+endFight("f2", f1.roundKds >= 3 ? "TKO" : "KO");
+return;
+}
+f1.hp = Math.min(45, 22 + Math.floor(f1.data.chin / 4));
+logMsg(${f1.data.name} beats the referee's count!);
+}
+return;
+}
+if (f2.downTimer > 0) {
+f2.downTimer--;
+if (f2.downTimer === 0) {
+if (f2.hp <= 0 || f2.roundKds >= 3) {
+endFight("f1", f2.roundKds >= 3 ? "TKO" : "KO");
+return;
+}
+f2.hp = Math.min(45, 22 + Math.floor(f2.data.chin / 4));
+logMsg(${f2.data.name} beats the referee's count!);
+}
+return;
+}
+fight.clock--;
+if (f1.punchAnim > 0) f1.punchAnim--;
+if (f2.punchAnim > 0) f2.punchAnim--;
+if (f1.hurtTimer > 0) f1.hurtTimer--;
+if (f2.hurtTimer > 0) f2.hurtTimer--;
+if (fight.clinchTimer > 0) {
+fight.clinchTimer--;
+f1.stam = Math.min(100, f1.stam + 0.4);
+f2.stam = Math.min(100, f2.stam + 0.4);
+if (fight.clinchTimer === 0) {
+f1.x -= 35;
+f2.x += 35;
+logMsg("Referee breaks the clinch.");
+}
+updateFightHUD();
+checkBell();
+return;
+}
+const dist = Math.abs(f2.x - f1.x);
+const move1 = (f1.data.speed / 25) * (Math.random() > 0.35 ? 1 : -0.7);
+const move2 = (f2.data.speed / 25) * (Math.random() > 0.35 ? -1 : 0.7);
+f1.x = Math.max(80, Math.min(f2.x - 42, f1.x + move1 * 4));
+f2.x = Math.min(580, Math.max(f1.x + 42, f2.x + move2 * 4));
+f1.y = Math.max(70, Math.min(230, f1.y + rand(-6, 6)));
+f2.y = Math.max(70, Math.min(230, f2.y + rand(-6, 6)));
+if (dist <= 46 && Math.random() < 0.08) {
+fight.clinchTimer = 4;
+logMsg("Fighters tie up in a clinch!");
+} else if (dist < 115) {
+attemptPunch(f1, f2);
+attemptPunch(f2, f1);
+}
+f1.stam = Math.min(100, f1.stam + (f1.data.stamina / 400));
+f2.stam = Math.min(100, f2.stam + (f2.data.stamina / 400));
+updateFightHUD();
+checkBell();
+}
+function attemptPunch(att, def) {
+const workRate = 0.14 + (att.data.speed / 600) * (att.stam / 100);
+if (Math.random() > workRate) return;
+att.thrown++;
+att.punchAnim = 3;
+att.stam = Math.max(5, att.stam - 0.6);
+const hitChance = 0.36 + ((att.data.speed - def.data.speed) / 250);
+if (Math.random() < hitChance) {
+att.landed++;
+att.roundLanded++;
+const isPowerShot = Math.random() < 0.28;
+const rawDmg = (att.data.power / 22) * (isPowerShot ? 1.8 : 0.75) * (0.5 + att.stam / 200);
+const chinFactor = 1.35 - (def.data.chin / 130);
+const finalDmg = Math.max(0.6, rawDmg * chinFactor);
+def.hp -= finalDmg;
+if (isPowerShot) def.hurtTimer = 4;
+if (def.hp <= 15 && isPowerShot && Math.random() < 0.25) {
+triggerKnockdown(att, def);
+} else if (def.hp <= 0) {
+triggerKnockdown(att, def);
+}
+}
+}
+function triggerKnockdown(att, def) {
+att.kds++;
+att.roundKds++;
+def.downTimer = 7;
+def.hp = Math.max(-10, def.hp);
+logMsg(DOWN GOES ${def.data.name.toUpperCase()}! Heavy shot from ${att.data.name}!);
+}
+function checkBell() {
+if (fight.clock <= 0) {
+scoreRound();
+if (fight.round >= fight.totalRounds) {
+decideByJudges();
+return;
+}
+fight.round++;
+fight.clock = 180;
+fight.f1.roundLanded = 0;
+fight.f2.roundLanded = 0;
+fight.f1.roundKds = 0;
+fight.f2.roundKds = 0;
+fight.f1.hp = Math.min(100, fight.f1.hp + 8);
+fight.f2.hp = Math.min(100, fight.f2.hp + 8);
+fight.f1.stam = Math.min(100, fight.f1.stam + 18);
+fight.f2.stam = Math.min(100, fight.f2.stam + 18);
+fight.f1.x = 220;
+fight.f2.x = 440;
+logMsg(--- Start of Round ${fight.round} ---);
+}
+}
+function scoreRound() {
+const { f1, f2 } = fight;
+const f1ScoreMetric = f1.roundLanded + (f1.roundKds * 18);
+const f2ScoreMetric = f2.roundLanded + (f2.roundKds * 18);
+fight.scores.forEach(judge => {
+const swing = rand(-3, 3);
+let p1 = 10, p2 = 10;
+if (f1ScoreMetric + swing > f2ScoreMetric) {
+p2 = 9 - f1.roundKds;
+} else if (f2ScoreMetric > f1ScoreMetric) {
+p1 = 9 - f2.roundKds;
+}
+judge.f1 += Math.max(6, p1);
+judge.f2 += Math.max(6, p2);
+});
+}
+function decideByJudges() {
+let f1Judges = 0, f2Judges = 0;
+const cardStrings = fight.scores.map(j => {
+if (j.f1 > j.f2) f1Judges++;
+else if (j.f2 > j.f1) f2Judges++;
+return ${j.f1}-${j.f2};
+});
+logMsg(FINAL BELL! Judges' scorecards: ${cardStrings.join(", ")});
+if (f1Judges === 3) {
+endFight("f1", "UD", cardStrings.join(", "));
+} else if (f1Judges === 2 && f2Judges === 1) {
+endFight("f1", "SD", cardStrings.join(", "));
+} else if (f1Judges === 2 && f2Judges === 0) {
+endFight("f1", "MD", cardStrings.join(", "));
+} else if (f2Judges === 3) {
+endFight("f2", "UD", cardStrings.join(", "));
+} else if (f2Judges === 2 && f1Judges === 1) {
+endFight("f2", "SD", cardStrings.join(", "));
+} else if (f2Judges === 2 && f1Judges === 0) {
+endFight("f2", "MD", cardStrings.join(", "));
+} else {
+endFight("draw", "DRAW", cardStrings.join(", "));
+}
+}
+function simToBell() {
+if (!fight || fight.over) return;
+while (!fight.over) {
+stepFightTick();
+}
+drawRing();
+}
+function endFight(winnerKey, method, scoreNotes = "") {
+fight.over = true;
+stopFightLoop();
+document.getElementById("skipRoundBtn").disabled = true;
+const p = state.player;
+const opp = fight.f2.data;
+const roundInfo = (method === "KO" || method === "TKO")
+? ${fight.round} (${fight.totalRounds}), ${formatClock(180 - fight.clock)}
+: ${fight.totalRounds} (${fight.totalRounds});
+let resCode = "D";
+let notes = [];
+if (fight.isExhibition) notes.push("Exhibition Bout");
+if (fight.isTitle) notes.push("For World Heavyweight Title");
+if (scoreNotes) notes.push(Scores: ${scoreNotes});
+if (winnerKey === "f1") {
+resCode = fight.isExhibition ? "EX" : "W";
+logMsg(WINNER: ${p.name} via ${method}!);
+if (!fight.isExhibition) {
+p.wins++;
+if (method === "KO" || method === "TKO") p.kos++;
+p.power = Math.min(99, p.power + rand(0, 2));
+p.speed = Math.min(99, p.speed + rand(0, 2));
+p.chin = Math.min(99, p.chin + rand(0, 2));
+p.stamina = Math.min(99, p.stamina + rand(0, 2));
+if (fight.isTitle) {
+if (!state.hasTitle) {
+state.hasTitle = true;
+state.titleDefenses = 0;
+notes.push("Won World Title!");
+} else {
+state.titleDefenses++;
+notes.push(Defense #${state.titleDefenses});
+}
+}
+}
+} else if (winnerKey === "f2") {
+resCode = fight.isExhibition ? "EX" : "L";
+logMsg(WINNER: ${opp.name} via ${method}!);
+if (!fight.isExhibition) {
+p.losses++;
+if (state.hasTitle) {
+state.hasTitle = false;
+state.titleDefenses = 0;
+notes.push("Lost World Title");
+}
+}
+} else {
+resCode = fight.isExhibition ? "EX" : "D";
+logMsg(RESULT: ${method}!);
+if (!fight.isExhibition) p.draws++;
+}
+if (state.mode === "career") {
+const proCount = p.wins + p.losses + p.draws;
+state.history.push({
+no: fight.isExhibition ? "EX" : proCount,
+res: resCode,
+recordAfter: ${p.wins}–${p.losses}–${p.draws},
+oppName: opp.name,
+oppRecord: ${opp.wins}–${opp.losses}–${opp.draws},
+oppTown: opp.town,
+method,
+roundInfo,
+date: formatDate(state.year, state.month),
+notes: notes.join(" • ") || "-"
+});
+updateWikiUI();
+}
+}
+function updateFightHUD() {
+const { f1, f2 } = fight;
+document.getElementById("roundClock").innerText = Round ${fight.round} / ${fight.totalRounds} - ${formatClock(fight.clock)};
+document.getElementById("f1Hp").style.width = ${Math.max(0, f1.hp)}%;
+document.getElementById("f1Stam").style.width = ${Math.max(0, f1.stam)}%;
+document.getElementById("f1Landed").innerText = f1.landed;
+document.getElementById("f1Thrown").innerText = f1.thrown;
+document.getElementById("f1Kd").innerText = f1.kds;
+document.getElementById("f2Hp").style.width = ${Math.max(0, f2.hp)}%;
+document.getElementById("f2Stam").style.width = ${Math.max(0, f2.stam)}%;
+document.getElementById("f2Landed").innerText = f2.landed;
+document.getElementById("f2Thrown").innerText = f2.thrown;
+document.getElementById("f2Kd").innerText = f2.kds;
+}
+function drawRing() {
+const canvas = document.getElementById("ringCanvas");
+const ctx = canvas.getContext("2d");
+ctx.clearRect(0, 0, canvas.width, canvas.height);
+ctx.fillStyle = "#d9c29c";
+ctx.fillRect(20, 20, canvas.width - 40, canvas.height - 40);
+ctx.strokeStyle = "#b59b72";
+ctx.lineWidth = 3;
+ctx.beginPath();
+ctx.arc(canvas.width / 2, canvas.height / 2, 55, 0, Math.PI * 2);
+ctx.stroke();
+ctx.fillStyle = "rgba(0,0,0,0.15)";
+ctx.font = "bold 16px Georgia";
+ctx.textAlign = "center";
+ctx.fillText("BOXWIKI", canvas.width / 2, canvas.height / 2 + 6);
+ctx.strokeStyle = "#ffffff";
+ctx.lineWidth = 4;
+ctx.strokeRect(20, 20, canvas.width - 40, canvas.height - 40);
+ctx.fillStyle = "#1976d2";
+ctx.fillRect(14, 14, 18, 18);
+ctx.fillStyle = "#d32f2f";
+ctx.fillRect(canvas.width - 32, canvas.height - 32, 18, 18);
+if (!fight) return;
+drawBoxer(ctx, fight.f1, "#1976d2", 1);
+drawBoxer(ctx, fight.f2, "#d32f2f", -1);
+if (fight.clinchTimer > 0) {
+ctx.fillStyle = "#000";
+ctx.font = "bold 14px sans-serif";
+ctx.fillText("CLINCH", (fight.f1.x + fight.f2.x) / 2, fight.f1.y - 30);
+}
+}
+function drawBoxer(ctx, b, color, dir) {
+ctx.save();
+ctx.translate(b.x, b.y);
+if (b.downTimer > 0) {
+ctx.fillStyle = color;
+ctx.fillRect(-22, -8, 44, 16);
+ctx.fillStyle = "#f1c27d";
+ctx.beginPath();
+ctx.arc(dir * -24, 0, 9, 0, Math.PI * 2);
+ctx.fill();
+ctx.fillStyle = "#000";
+ctx.font = "bold 12px sans-serif";
+ctx.fillText("DOWN!", 0, -18);
+ctx.restore();
+return;
+}
+ctx.fillStyle = b.hurtTimer > 0 ? "#ffeb3b" : color;
+ctx.beginPath();
+ctx.arc(0, 0, 18, 0, Math.PI * 2);
+ctx.fill();
+ctx.strokeStyle = "#111";
+ctx.lineWidth = 2;
+ctx.stroke();
+ctx.fillStyle = "#f1c27d";
+ctx.beginPath();
+ctx.arc(dir * 4, 0, 10, 0, Math.PI * 2);
+ctx.fill();
+const reach = b.punchAnim > 0 ? 30 : 16;
+ctx.fillStyle = "#8b0000";
+ctx.beginPath();
+ctx.arc(dir * reach, -10, 7, 0, Math.PI * 2);
+ctx.fill();
+ctx.beginPath();
+ctx.arc(dir * 14, 10, 7, 0, Math.PI * 2);
+ctx.fill();
+ctx.fillStyle = "#111";
+ctx.font = "bold 11px sans-serif";
+ctx.textAlign = "center";
+ctx.fillText(b.data.name.split(" ")[0], 0, -24);
+ctx.restore();
+}
+
+
+
